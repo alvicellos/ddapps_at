@@ -1,4 +1,5 @@
 from statsbombpy import sb
+import pandas as pd
 
 #@st.cache_data
 def carregar_competicoes():
@@ -27,7 +28,7 @@ def carregar_nome_id() -> dict[int: str]:
     ids_competicoes = []
     for nome_competicao in nomes_competicoes:
         ids_competicoes.append(int(competicoes[competicoes['competition_name'] == nome_competicao].iloc[0, 0]))
-    nome_id_competicao = {id: nome for id, nome in zip(ids_competicoes, nomes_competicoes)}
+    nome_id_competicao = {nome: id for id, nome in zip(ids_competicoes, nomes_competicoes)}
 
     return nome_id_competicao
 
@@ -45,3 +46,17 @@ def carregar_nome_codigo(dici_n_id, compet):
         nomes_cod_temporadas[competition_name] = lst_nome_id_temporadas
 
     return nomes_cod_temporadas
+
+def carregar_jogos(id_competicao, temporada) -> pd.DataFrame:
+    '''
+    Recebe o ID da competição e o ID da temporada carrega um DataFrame com informações gerais sobre os jogos (inclusive a coluna 'match_id')
+    '''
+    partidas = sb.matches(
+        competition_id=id_competicao,
+        season_id=temporada,
+    )
+    return partidas
+
+def carregar_eventos(id_partida):
+    eventos_partida = sb.events(match_id=id_partida)
+    return eventos_partida
