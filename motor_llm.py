@@ -12,7 +12,24 @@ llm = ChatOpenAI(
     base_url="https://api.groq.com/openai/v1"
 )
 
-def preparar_prompt_resumo(informacoes: dict):
+TONS = {
+    "formal": "Utilize linguagem formal, culta e impessoal.",
+
+    "humoristico": (
+        "Utilize humor leve, expressões populares do futebol "
+        "e criatividade, preservando os fatos."
+    ),
+
+    "tecnico": (
+        "Utilize linguagem técnica especializada em futebol, "
+        "priorizando estatísticas e indicadores de desempenho."
+    )
+}
+
+def preparar_prompt_resumo(informacoes: dict, tom: str | None = None):
+    
+    instrucao_tom = TONS.get(tom, "")
+
     prompt_resumo_partida = f"""
     Você é um jornalista esportivo.
     Escreva uma notícia com base nos dados da partida.    
@@ -26,7 +43,9 @@ def preparar_prompt_resumo(informacoes: dict):
     Os dados mostram o números de pênaltis marcados pelo árbitro.
     Não invente informações.
     Não faça inferências. 
-    Não escreva em markdown.   
+    Não escreva em markdown.
+
+    {instrucao_tom}
     """   
     return prompt_resumo_partida
 

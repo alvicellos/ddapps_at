@@ -3,13 +3,17 @@ from modelos import DescricaoJogo, DescricaoJogador, ResumoJogo, DadosPartida, P
 from funcoes import carregar_partidas, selecionar_matches, agregar_dados, gerar_metricas
 from motor_llm import consultar_modelo, preparar_prompt_resumo, preparar_prompt_perfil
 from statsbombpy import sb
+from typing import Literal
 
 router = APIRouter()
 #python -m uvicorn app:app --reload
 
 @router.post("/match_summary")
-def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False): 
-
+def resumir_jogo(
+    pedido_resumo: DescricaoJogo,
+    resumo_jogador=False,
+    tom: Literal["formal", "humoristico", "tecnico"] | None = None
+):
     if pedido_resumo.time1 == pedido_resumo.time2:
            raise HTTPException(
             status_code=400,
@@ -59,7 +63,12 @@ def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False):
 
     if not resumo_jogador:
         metricas_partida = gerar_metricas(dados_agregados)
-        prompt_resumo = preparar_prompt_resumo(metricas_partida)
+
+        prompt_resumo = preparar_prompt_resumo(
+            metricas_partida,
+            tom=tom
+        )
+
         resumo_partida = consultar_modelo(prompt_resumo)
         print(resumo_partida)
 
@@ -107,3 +116,15 @@ def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
 # "time2": "Cameroon",
 # "match_id": 3920413
 # "player":
+
+# Sem ajuste de tom
+#prompt = preparar_prompt_resumo(metricas_partida)
+
+# Formal
+#prompt = preparar_prompt_resumo(metricas_partida, tom="formal")
+
+# Humorístico
+#prompt = preparar_prompt_resumo(metricas_partida, tom="humoristico")
+
+# Técnico
+#prompt = preparar_prompt_resumo(metricas_partida, tom="tecnico")
