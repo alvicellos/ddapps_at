@@ -1,9 +1,11 @@
+import streamlit as st
 from statsbombpy import sb
 import pandas as pd
 
-#@st.cache_data
+@st.cache_data
 def carregar_competicoes():
-    competicoes = sb.competitions()
+    competicoes = sb.competitions()    
+    competicoes.loc[competicoes['competition_name'] == '1. Bundesliga', 'competition_name'] = 'Bundesliga'    
     return competicoes
 
 #@st.cache_data
@@ -18,28 +20,31 @@ def carregar_eventos(id_partida):
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
 
-def carregar_nome_id() -> dict[int: str]:
+def carregar_nome_id(competicoes_df: pd.DataFrame) -> dict[str: int]:
     ''' 
-    Carrega os dados das competições e devolve um dicionário contendo os ids e nomes das competições
-    '''
-    competicoes = carregar_competicoes()
-    nomes_competicoes = list(competicoes['competition_name'].unique())
+    Recebe o DataFrame carregado de carregar_competicoes 
+    e devolve um dicionário contendo os nomes e IDs das competições
+    {nome_competicao: id_competicao}
+    '''    
+    nomes_competicoes_df = list(competicoes_df['competition_name'].unique())
 
-    ids_competicoes = []
-    for nome_competicao in nomes_competicoes:
-        ids_competicoes.append(int(competicoes[competicoes['competition_name'] == nome_competicao].iloc[0, 0]))
-    nome_id_competicao = {nome: id for id, nome in zip(ids_competicoes, nomes_competicoes)}
+    ids_competicoes_df = []
+    for nome_competicao in nomes_competicoes_df:
+        ids_competicoes_df.append(int(competicoes_df[competicoes_df['competition_name'] == nome_competicao].iloc[0, 0]))
+    nome_id_competicao = {nome: id for id, nome in zip(ids_competicoes_df, nomes_competicoes_df)}
 
+    #dados["primeiro_nome"] = dados.pop("1. Bundesliga")
     return nome_id_competicao
 
-def carregar_nome_codigo(dici_n_id, compet):
+def carregar_nome_codigo(dici_n_id: dict, compet: pd.DataFrame) -> dict[str : [int]]:
     '''
     Recebe o dicionário retornado de carregar_nome_id e o DataFrame 
     carregado por carregar_competicoes e retorna um dicionário
-    em que a chave é o nome da competição e os valores uma lista com todos os Ids 
+    em que a chave é o nome da competição e os valores são uma lista com todos os Ids 
     de temporadas disponíveis para aquela competição
+    {nome_competicao : codigo_temporada_1, codigo_temporada_2}
     '''
-    nomes_cod_temporadas = {nome_competicao: [] for nome_competicao in dici_n_id.values()}
+    nomes_cod_temporadas = {nome_competicao: [] for nome_competicao in dici_n_id}
 
     for competition_name in nomes_cod_temporadas:
         lst_nome_id_temporadas = [int(id_season) for id_season in compet[compet['competition_name'] == competition_name]['season_id'].unique()]
@@ -60,6 +65,107 @@ def carregar_jogos(id_competicao, temporada) -> pd.DataFrame:
 # De alguma forma precisa retornar os nomes dos times
 # home team e away team estão nas partidas
 
+def selecionar_matches(time1: str, time2:str, partidas_temporada: pd.DataFrame) -> pd.DataFrame:
+    '''
+    Recebe os nomes dos dois times e um DataFrame de uma competição em uma temporada.
+    Retorna o DataFrame apenas com os confrontos entre os dois times.
+    '''
+
+    partidas_times = partidas_temporada[        
+        (partidas_temporada['home_team'] == time1) &
+        (partidas_temporada['away_team'] == time2)
+        |
+        (partidas_temporada['home_team'] == time2) &
+        (partidas_temporada['away_team'] == time1)
+    ]
+
+    return partidas_times
+
 def carregar_eventos(id_partida):
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
+
+def gerar_metricas(df_eventos):
+    
+    # Faltas na partida
+    faltas = df_eventos[
+        (df_eventos["type"] == "Foul Committed") &
+        ~df_eventos["foul_committed_advantage"].eq(True)
+    ]
+    numero_de_faltas = len(faltas)
+
+    # Cartões aplicados 
+    tipos_cartao = ["Yellow Card", "Red Card", "Second Yellow"]
+
+    cartoes = df_eventos[
+        (
+            (df_eventos["type"] == "Foul Committed") &
+            (df_eventos["foul_committed_card"].isin(tipos_cartao))
+        ) |
+        (
+            (df_eventos["type"] == "Bad Behaviour") &
+            (df_eventos["bad_behaviour_card"].isin(tipos_cartao))
+        )
+    ]
+    cartoes_aplicados = len(cartoes)
+
+    # Gols na partida
+    gols = df_eventos[
+        (
+            (df_eventos['type'] == 'Shot') &
+            (df_eventos['shot_outcome'] == 'Goal')
+        )
+
+        |
+
+            (df_eventos['type'] == 'Own Goal For')    
+    ]
+    
+    gols_na_partida = len(gols)
+
+    gols_por_equipe = {}
+    gols_por_jogador = {}
+
+    if gols_na_partida > 0:
+        gols_agrupados = gols.groupby("team").size()
+        gols_por_equipe = {
+            equipe: int(quantidade)
+            for equipe, quantidade in gols_agrupados.items()
+        }
+
+        gols_jogadores = gols.groupby(["team", "player"]).size()
+
+        for (time, jogador), quantidade in gols_jogadores.items():
+            gols_por_jogador.setdefault(time, {})[jogador] = int(quantidade)
+
+    # Pênaltis marcados
+    penaltis = df_eventos[
+        (df_eventos["type"] == "Shot") &
+        (df_eventos["shot_type"] == "Penalty") &
+        (df_eventos["period"] != 5)
+    ]
+    penaltis_marcados = len(penaltis)
+
+    #return numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe, gols_por_jogador, penaltis_marcados
+    return {
+    "numero_de_faltas": numero_de_faltas,
+    "cartoes_aplicados": cartoes_aplicados,
+    "gols_na_partida": gols_na_partida,
+    "gols_por_equipe": gols_por_equipe or 0,
+    "gols_por_jogador": gols_por_jogador or 0,
+    "penaltis_marcados": penaltis_marcados
+    }
+
+'''
+return {
+    "numero_de_faltas": numero_de_faltas,
+    "cartoes_aplicados": cartoes_aplicados,
+    "gols_na_partida": gols_na_partida,
+    "gols_por_equipe": gols_por_equipe,
+    "gols_por_jogador": gols_por_jogador,
+    "penaltis_marcados": penaltis_marcados
+}
+'''
+
+#chamada
+#numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe,gols_por_jogador, penaltis_marcados = gerar_metricas(eventos_partida)
