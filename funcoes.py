@@ -8,14 +8,14 @@ def carregar_competicoes():
     competicoes.loc[competicoes['competition_name'] == '1. Bundesliga', 'competition_name'] = 'Bundesliga'    
     return competicoes
 
-#@st.cache_data
+@st.cache_data
 def carregar_partidas(id_competicao, id_temporada):
     partidas = sb.matches(
         competition_id=id_competicao,
         season_id=id_temporada        )
     return partidas
 
-#@st.cache_data
+@st.cache_data
 def carregar_eventos(id_partida):
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
@@ -85,14 +85,98 @@ def carregar_eventos(id_partida):
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
 
-def gerar_metricas(df_eventos):
+# def gerar_metricas(df_eventos, jogador="partida"):
+    
+#     # Faltas na partida
+#     faltas = df_eventos[
+#         (df_eventos["type"] == "Foul Committed") &
+#         ~df_eventos["foul_committed_advantage"].eq(True)
+#     ]
+#     numero_de_faltas = len(faltas)
+
+#     # Cartões aplicados 
+#     tipos_cartao = ["Yellow Card", "Red Card", "Second Yellow"]
+
+#     cartoes = df_eventos[
+#         (
+#             (df_eventos["type"] == "Foul Committed") &
+#             (df_eventos["foul_committed_card"].isin(tipos_cartao))
+#         ) |
+#         (
+#             (df_eventos["type"] == "Bad Behaviour") &
+#             (df_eventos["bad_behaviour_card"].isin(tipos_cartao))
+#         )
+#     ]
+#     cartoes_aplicados = len(cartoes)
+
+#     # Gols na partida
+#     gols = df_eventos[
+#         (
+#             (df_eventos['type'] == 'Shot') &
+#             (df_eventos['shot_outcome'] == 'Goal')
+#         )
+
+#         |
+
+#             (df_eventos['type'] == 'Own Goal For')    
+#     ]
+    
+#     gols_na_partida = len(gols)
+
+#     gols_por_equipe = {}
+#     gols_por_jogador = {}
+
+#     if gols_na_partida > 0:
+#         gols_agrupados = gols.groupby("team").size()
+#         gols_por_equipe = {
+#             equipe: int(quantidade)
+#             for equipe, quantidade in gols_agrupados.items()
+#         }
+
+#         gols_jogadores = gols.groupby(["team", "player"]).size()
+
+#         for (time, jogador), quantidade in gols_jogadores.items():
+#             gols_por_jogador.setdefault(time, {})[jogador] = int(quantidade)
+
+#     # Pênaltis marcados
+#     penaltis = df_eventos[
+#         (df_eventos["type"] == "Shot") &
+#         (df_eventos["shot_type"] == "Penalty") &
+#         (df_eventos["period"] != 5)
+#     ]
+#     penaltis_marcados = len(penaltis)
+
+#     #return numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe, gols_por_jogador, penaltis_marcados
+#     return {
+#     "numero_de_faltas": numero_de_faltas,
+#     "cartoes_aplicados": cartoes_aplicados,
+#     "gols_na_partida": gols_na_partida,
+#     "gols_por_equipe": gols_por_equipe,
+#     "gols_por_jogador": gols_por_jogador,
+#     "penaltis_marcados": penaltis_marcados
+#     }
+
+#chamada
+#numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe,gols_por_jogador, penaltis_marcados = gerar_metricas(eventos_partida)
+
+# primeiro filtrar por jogador ? e quando forem 2 rodar um loop
+# aproveitar a mesma função ? uma função nova tem que receber o DF de novo
+# posso ter controles e aproteitar o funcionamento da função de já existe
+# faltas cometidas e penaltis - deriva de faltas cometidas
+# cartões recebidos - deriva de cartoes aplicados
+# gols marcados - (podemos acessar)
+# finalizações (nova)
+# passes(nova)
+
+@st.cache_data
+def agregar_dados(df_eventos):
+    ''' Devolver o dicinário com os dataframes'''
     
     # Faltas na partida
     faltas = df_eventos[
         (df_eventos["type"] == "Foul Committed") &
         ~df_eventos["foul_committed_advantage"].eq(True)
     ]
-    numero_de_faltas = len(faltas)
 
     # Cartões aplicados 
     tipos_cartao = ["Yellow Card", "Red Card", "Second Yellow"]
@@ -107,7 +191,6 @@ def gerar_metricas(df_eventos):
             (df_eventos["bad_behaviour_card"].isin(tipos_cartao))
         )
     ]
-    cartoes_aplicados = len(cartoes)
 
     # Gols na partida
     gols = df_eventos[
@@ -121,51 +204,52 @@ def gerar_metricas(df_eventos):
             (df_eventos['type'] == 'Own Goal For')    
     ]
     
-    gols_na_partida = len(gols)
-
-    gols_por_equipe = {}
-    gols_por_jogador = {}
-
-    if gols_na_partida > 0:
-        gols_agrupados = gols.groupby("team").size()
-        gols_por_equipe = {
-            equipe: int(quantidade)
-            for equipe, quantidade in gols_agrupados.items()
-        }
-
-        gols_jogadores = gols.groupby(["team", "player"]).size()
-
-        for (time, jogador), quantidade in gols_jogadores.items():
-            gols_por_jogador.setdefault(time, {})[jogador] = int(quantidade)
-
     # Pênaltis marcados
     penaltis = df_eventos[
         (df_eventos["type"] == "Shot") &
         (df_eventos["shot_type"] == "Penalty") &
         (df_eventos["period"] != 5)
     ]
-    penaltis_marcados = len(penaltis)
-
-    #return numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe, gols_por_jogador, penaltis_marcados
+    
     return {
-    "numero_de_faltas": numero_de_faltas,
-    "cartoes_aplicados": cartoes_aplicados,
-    "gols_na_partida": gols_na_partida,
-    "gols_por_equipe": gols_por_equipe or 0,
-    "gols_por_jogador": gols_por_jogador or 0,
-    "penaltis_marcados": penaltis_marcados
+    "faltas": faltas,
+    "cartoes": cartoes,
+    "gols": gols,
+    "penaltis_marcados": penaltis
     }
 
-'''
-return {
-    "numero_de_faltas": numero_de_faltas,
-    "cartoes_aplicados": cartoes_aplicados,
-    "gols_na_partida": gols_na_partida,
-    "gols_por_equipe": gols_por_equipe,
-    "gols_por_jogador": gols_por_jogador,
-    "penaltis_marcados": penaltis_marcados
-}
-'''
+def gerar_metricas(dados_agregados, jogador=None):
+    # faltas, cartoes, gols, penaltis
+    if not jogador:
+        faltas_jogo = len(dados_agregados['faltas'])
+        cartoes_jogo = len(dados_agregados['cartoes'])
+        gols_partida = len(dados_agregados['gols'])
 
-#chamada
-#numero_de_faltas, cartoes_aplicados, gols_na_partida, gols_por_equipe,gols_por_jogador, penaltis_marcados = gerar_metricas(eventos_partida)
+        gols_por_equipe = {}
+        gols_por_jogador = {}
+
+        if gols_partida > 0:
+            gols_agrupados = dados_agregados['gols'].groupby("team").size()
+            gols_por_equipe = {
+                equipe: int(quantidade)
+                for equipe, quantidade in gols_agrupados.items()
+            }
+
+            gols_jogadores = dados_agregados['gols'].groupby(["team", "player"]).size()
+
+            for (time, jogador), quantidade in gols_jogadores.items():
+                gols_por_jogador.setdefault(time, {})[jogador] = int(quantidade)
+
+        penaltis_jogo = len(dados_agregados['penaltis_maarcados'])
+
+        return {
+                "numero_de_faltas": faltas_jogo,
+                "cartoes_aplicados": cartoes_jogo,
+                "gols_na_partida": gols_partida,
+                "gols_por_equipe": gols_por_equipe,
+                "gols_por_jogador": gols_por_jogador,
+                "penaltis_marcados": penaltis_jogo
+        }
+
+    else:
+        print("oi")

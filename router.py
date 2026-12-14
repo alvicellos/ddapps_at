@@ -1,13 +1,14 @@
 from fastapi import APIRouter, HTTPException
 from modelos import DescricaoJogo, lista_competicoes, nome_id, nomes_cods_temporadas
-from funcoes import carregar_partidas, selecionar_matches, gerar_metricas
+from funcoes import carregar_partidas, selecionar_matches, agregar_dados, gerar_metricas
 from motor_llm import consultar_modelo, preparar_prompt_resumo
 from statsbombpy import sb
 
 router = APIRouter()
+#python -m uvicorn app:app --reload
 
 @router.post("/match_summary")
-def resumir_jogo(pedido_resumo: DescricaoJogo): 
+def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False): 
 
     if pedido_resumo.time1 == pedido_resumo.time2:
            raise HTTPException(
@@ -54,94 +55,40 @@ def resumir_jogo(pedido_resumo: DescricaoJogo):
         
     print("Chamada válida !")
     eventos_partida = sb.events(match_id=pedido_resumo.match_id)
-    # #sb.events(match_id=3890540)
-    metricas_partida = gerar_metricas(eventos_partida)
-    prompt_resumo = preparar_prompt_resumo(metricas_partida)
-    resumo_partida = consultar_modelo(prompt_resumo)
-    print(resumo_partida)
+    #sb.events(match_id=3890540)
+    dados_agregados = agregar_dados(eventos_partida)
+    metricas_partida = gerar_metricas(dados_agregados)
 
-    print(metricas_partida)
-    print(prompt_resumo)
+    if not resumo_jogador:
+        prompt_resumo = preparar_prompt_resumo(metricas_partida)
+        resumo_partida = consultar_modelo(prompt_resumo)
+        print(resumo_partida)
 
-    return {"resumo": resumo_partida}                     
-    #return {"message": "Chamada válida!"}
+        # Bloco prints verificação
+        print(metricas_partida)
+        print(prompt_resumo)
 
-#python -m uvicorn app:app --reload
+        return {"resumo": resumo_partida} # Implementar a saída com Pydantic ResumoJogo
 
-# @todo_router.get("/status")
-# async def status_outro_nome():
-#     return {'status': 'ok'}
+    else:
+        # Bloco prints verificação
+        print(metricas_partida)
+        #return {"match_id": resumo_partida.match_id}
+        return {"partida" : eventos_partida,
+                "metricas_partida": metricas_partida}
 
-# @todo_router.post("/todo")
-# async def add(item: str):
-#     todo_list.append(item)
-#     return {"message": f"item '{item} foi adicionado para todo_list"}
+@router.post("/player_profile")
+def perfil_jogador(pedido_resumo: DescricaoJogo):
+    dici_partida_metricas_jogo = resumir_jogo(pedido_resumo, resumo_jogador=True)
+    print(dici_partida_metricas_jogo['metricas_partida'])
+    print(dici_partida_metricas_jogo['partida'])
 
-# @todo_router.get("/todo")
-# async def retrieve():
-#     return {"todo_list": todo_list}
 
-# todo_dict = {0: "abacate", 1: "maçã"}
 
-# @todo_router.post("/todo_pydantic")
-# async def add_pydantic(todo_item: Todo):
-#     todo_dict[todo_item.id] = todo_item.item
-#     return {"message": f'O item {todo_item.item} com id {todo_item.id} foi adicionado.'}
 
-# @todo_router.get("/todo_pydantic")
-# async def retrieve_pydantic():
-#     return {"todo_dict": todo_dict}
-
-# @todo_router.get("/todo_pydantic/{todo_id}")
-# async def retrieve_item_pydantic(todo_id: int):
-#     for id in todo_dict:
-#         if id == todo_id:
-#             return {"todo_item": {id: todo_dict[id]}}
-
-#     return {"message": f"item com id {todo_id} não foi encontrado."}
-
-# @todo_router.get("/todo_min_size_pydantic")
-# async def retrieve_min_size_pydantic(min_size: int):
-#     final_dict = {}
-#     for id in todo_dict:
-#         if len(todo_dict[id]) > min_size:
-#             final_dict[id] = todo_dict[id]
-
-#     return final_dict
-
-# todos = [Todo(id=0, item="abacate"), Todo(id=1, item="maçã")]
-
-# @todo_router.get("/todo_semresponsemodel/{todo_id}")
-# async def retreive_todo_semresponsemodel(todo_id: int):
-#     for todo in todos:
-#         if todo_id == todo.id:
-#             return todo
-#     return Todo(id=-1, item="")
-
-# @todo_router.get("/todo_responsemodel/{todo_id}", response_model=TodoOut)
-# async def retreive_todo_responsemodel(todo_id: int):
-#     for todo in todos:
-#         if todo_id == todo.id:
-#             return todo
-
-#     return Todo(id=-1, item="")
-
-# @todo_router.get("/todos_responsemodel", response_model=list[TodoOut])
-# async def todos_responsemodel():
-#     return todos
-
-# @todo_router.get("/todo_httpexception", response_model=TodoOut)
-# async def retreive_todo_httpexception(todo_id: int):
-#     for todo in todos:
-#         if todo.id == todo_id:
-#             return todo
-
-#     raise HTTPException(
-#         status_code=404,
-#         detail=f"todo_id '{todo_id}' não encontrado."
-#     )
-
-# @todo_router.post("/todo_httpexception", response_model=TodoOut, status_code=201)
-# async def add_todo_httpexception(todo: TodoIn):
-#     todos.append(Todo(id=len(todos), item=todo.item))
-#     return todo
+# "competicao": "African Cup of Nations",
+# "temporada": 107,
+# "time1": "Gambia",
+# "time2": "Cameroon",
+# "match_id": 3920413
+# "player":
