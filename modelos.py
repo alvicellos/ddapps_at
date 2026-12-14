@@ -1,5 +1,5 @@
 from funcoes import carregar_competicoes, carregar_nome_id, carregar_nome_codigo
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # Carga do DataFrame competições
 competicoes = carregar_competicoes()
@@ -32,4 +32,11 @@ class DescricaoJogador(DescricaoJogo):
     jogador: str | None = None
 
 class ResumoJogo(BaseModel):
-    resumo : str
+    resumo : str = Field(min_length=1)
+
+class PerfilJogador(BaseModel):
+    perfil : str = Field(min_length=1)
+
+class DadosPartida(BaseModel):
+    dados_partida : dict
+

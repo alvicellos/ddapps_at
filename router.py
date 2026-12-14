@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
-from modelos import DescricaoJogo, DescricaoJogador, lista_competicoes, nome_id, nomes_cods_temporadas
+from modelos import DescricaoJogo, DescricaoJogador, ResumoJogo, DadosPartida, PerfilJogador, lista_competicoes, nome_id, nomes_cods_temporadas
 from funcoes import carregar_partidas, selecionar_matches, agregar_dados, gerar_metricas
-from motor_llm import consultar_modelo, preparar_prompt_resumo
+from motor_llm import consultar_modelo, preparar_prompt_resumo, preparar_prompt_perfil
 from statsbombpy import sb
 
 router = APIRouter()
@@ -55,9 +55,7 @@ def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False):
         
     print("Chamada válida !")
     eventos_partida = sb.events(match_id=pedido_resumo.match_id)
-    #sb.events(match_id=3890540)
     dados_agregados = agregar_dados(eventos_partida)
-    #metricas_partida = gerar_metricas(dados_agregados)
 
     if not resumo_jogador:
         metricas_partida = gerar_metricas(dados_agregados)
@@ -69,13 +67,11 @@ def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False):
         print(metricas_partida)
         print(prompt_resumo)
 
-        return {"resumo": resumo_partida} # Implementar a saída com Pydantic ResumoJogo
+        return ResumoJogo(resumo=resumo_partida) 
 
     else:
-        # Bloco prints verificação
-        # print(metricas_partida)
-        # return {"match_id": resumo_partida.match_id}
-        return {"dados_partida" : dados_agregados}
+        #return {"dados_partida" : dados_agregados}
+        return DadosPartida(dados_partida=dados_agregados)
 
 @router.post("/player_profile")
 def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
@@ -89,15 +85,20 @@ def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
         )
     #print(stats_jogo['dados_partida'])
     stats_jogo = resumir_jogo(pedido_resumo_jogador, resumo_jogador=True)
-    metricas_jogador, jogadores_na_partida = gerar_metricas(stats_jogo['dados_partida'], jogador=jogador)
+    metricas_jogador, jogadores_na_partida = gerar_metricas(stats_jogo.dados_partida, jogador=jogador)
     if metricas_jogador is None:
         raise HTTPException(
         status_code=400,        
         detail=f"O jogador {jogador} não participou da partida. Jogadores que atuaram na partida: {', '.join(jogadores_na_partida)}"
         )
-    else:       
-        #print(metricas_jogador)
-        return metricas_jogador
+    else:
+        #{"jogador":"Ali Sowe","faltas_cometidas":0,"cartoes_recebidos":0,"gols_marcados":0,"penaltis_cometidos":0,"finalizacoes":2,"passes":12}
+        prompt_perfil = preparar_prompt_perfil(metricas_jogador)
+        perfil_jogador = consultar_modelo(prompt_perfil)     
+        print(metricas_jogador)
+        #return {"perfil": perfil_jogador}
+        #return {"mensagem": "oi"}
+        return PerfilJogador(perfil=perfil_jogador)
 
 
 # "competicao": "African Cup of Nations",
