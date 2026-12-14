@@ -57,6 +57,9 @@ def carregar_jogos(id_competicao, temporada) -> pd.DataFrame:
     )
     return partidas
 
+# De alguma forma precisa retornar os nomes dos times
+# home team e away team estão nas partidas
+
 def carregar_eventos(id_partida):
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
