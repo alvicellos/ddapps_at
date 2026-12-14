@@ -210,12 +210,23 @@ def agregar_dados(df_eventos):
         (df_eventos["shot_type"] == "Penalty") &
         (df_eventos["period"] != 5)
     ]
+
+    finalizacoes = df_eventos[
+        (df_eventos["type"] == "Shot") &
+        (df_eventos["period"] != 5)
+    ]
+
+    passes = df_eventos[
+        df_eventos["type"] == "Pass"
+    ]
     
     return {
     "faltas": faltas,
     "cartoes": cartoes,
     "gols": gols,
-    "penaltis_marcados": penaltis
+    "penaltis_marcados": penaltis,
+    "finalizacoes": finalizacoes,
+    "passes": passes
     }
 
 def gerar_metricas(dados_agregados, jogador=None):
@@ -240,7 +251,7 @@ def gerar_metricas(dados_agregados, jogador=None):
             for (time, jogador), quantidade in gols_jogadores.items():
                 gols_por_jogador.setdefault(time, {})[jogador] = int(quantidade)
 
-        penaltis_jogo = len(dados_agregados['penaltis_maarcados'])
+        penaltis_jogo = len(dados_agregados['penaltis_marcados'])
 
         return {
                 "numero_de_faltas": faltas_jogo,
@@ -248,8 +259,22 @@ def gerar_metricas(dados_agregados, jogador=None):
                 "gols_na_partida": gols_partida,
                 "gols_por_equipe": gols_por_equipe,
                 "gols_por_jogador": gols_por_jogador,
-                "penaltis_marcados": penaltis_jogo
+                "penaltis_marcados": penaltis_jogo,
         }
 
     else:
-        print("oi")
+        jogadores_partida = list(dados_agregados['player'].unique())
+        if jogador not in jogadores_partida:
+            return None, jogadores_partida  
+        return {
+            "jogador": jogador,
+            "faltas_cometidas": int((dados_agregados["faltas"]["player"] == jogador).sum()),
+            "cartoes_recebidos": int((dados_agregados["cartoes"]["player"] == jogador).sum()),
+            "gols_marcados": int((dados_agregados["gols"]["player"] == jogador).sum()),
+            "penaltis_cometidos": int((
+                (dados_agregados["faltas"]["player"] == jogador) &
+                (dados_agregados["faltas"].get("foul_committed_penalty", False) == True)
+            ).sum()),
+            "finalizacoes": int((dados_agregados["finalizacoes"]["player"] == jogador).sum()),
+            "passes": int((dados_agregados["passes"]["player"] == jogador).sum())
+        }

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from modelos import DescricaoJogo, lista_competicoes, nome_id, nomes_cods_temporadas
+from modelos import DescricaoJogo, DescricaoJogador, lista_competicoes, nome_id, nomes_cods_temporadas
 from funcoes import carregar_partidas, selecionar_matches, agregar_dados, gerar_metricas
 from motor_llm import consultar_modelo, preparar_prompt_resumo
 from statsbombpy import sb
@@ -57,9 +57,10 @@ def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False):
     eventos_partida = sb.events(match_id=pedido_resumo.match_id)
     #sb.events(match_id=3890540)
     dados_agregados = agregar_dados(eventos_partida)
-    metricas_partida = gerar_metricas(dados_agregados)
+    #metricas_partida = gerar_metricas(dados_agregados)
 
     if not resumo_jogador:
+        metricas_partida = gerar_metricas(dados_agregados)
         prompt_resumo = preparar_prompt_resumo(metricas_partida)
         resumo_partida = consultar_modelo(prompt_resumo)
         print(resumo_partida)
@@ -72,18 +73,30 @@ def resumir_jogo(pedido_resumo: DescricaoJogo, resumo_jogador=False):
 
     else:
         # Bloco prints verificação
-        print(metricas_partida)
-        #return {"match_id": resumo_partida.match_id}
-        return {"partida" : eventos_partida,
-                "metricas_partida": metricas_partida}
+        # print(metricas_partida)
+        # return {"match_id": resumo_partida.match_id}
+        return {"dados_partida" : dados_agregados}
 
 @router.post("/player_profile")
-def perfil_jogador(pedido_resumo: DescricaoJogo):
-    dici_partida_metricas_jogo = resumir_jogo(pedido_resumo, resumo_jogador=True)
-    print(dici_partida_metricas_jogo['metricas_partida'])
-    print(dici_partida_metricas_jogo['partida'])
+def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
 
+    jogador = pedido_resumo_jogador.jogador
 
+    if not jogador or not jogador.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Informe o nome do jogador para consultar seu perfil."
+        )
+    print(stats_jogo['dados_partida'])
+    stats_jogo = resumir_jogo(pedido_resumo_jogador, resumo_jogador=True)
+    metricas_jogador, jogadores_na_partida = gerar_metricas(stats_jogo['dados_partida'], jogador=jogador)
+    if metricas_jogador is None:
+        raise HTTPException(
+        status_code=400,        
+        detail=f"O jogador {jogador} não participou da partida. Jogadores que atuaram na partida: {', '.jogadores_na_partida}"
+        )
+    else:       
+        print(metricas_jogador)
 
 
 # "competicao": "African Cup of Nations",
