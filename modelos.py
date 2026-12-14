@@ -28,6 +28,7 @@ class DescricaoJogo(BaseModel):
     match_id: int | None
 
 class DescricaoJogador(DescricaoJogo):
+    match_id: int | None = None
     jogador: str | None = None
 
 class ResumoJogo(BaseModel):

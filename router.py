@@ -87,16 +87,17 @@ def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
             status_code=400,
             detail="Informe o nome do jogador para consultar seu perfil."
         )
-    print(stats_jogo['dados_partida'])
+    #print(stats_jogo['dados_partida'])
     stats_jogo = resumir_jogo(pedido_resumo_jogador, resumo_jogador=True)
     metricas_jogador, jogadores_na_partida = gerar_metricas(stats_jogo['dados_partida'], jogador=jogador)
     if metricas_jogador is None:
         raise HTTPException(
         status_code=400,        
-        detail=f"O jogador {jogador} não participou da partida. Jogadores que atuaram na partida: {', '.jogadores_na_partida}"
+        detail=f"O jogador {jogador} não participou da partida. Jogadores que atuaram na partida: {', '.join(jogadores_na_partida)}"
         )
     else:       
-        print(metricas_jogador)
+        #print(metricas_jogador)
+        return metricas_jogador
 
 
 # "competicao": "African Cup of Nations",

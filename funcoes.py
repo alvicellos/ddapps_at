@@ -226,7 +226,8 @@ def agregar_dados(df_eventos):
     "gols": gols,
     "penaltis_marcados": penaltis,
     "finalizacoes": finalizacoes,
-    "passes": passes
+    "passes": passes,
+    "player": df_eventos["player"].dropna().unique().tolist()
     }
 
 def gerar_metricas(dados_agregados, jogador=None):
@@ -263,7 +264,7 @@ def gerar_metricas(dados_agregados, jogador=None):
         }
 
     else:
-        jogadores_partida = list(dados_agregados['player'].unique())
+        jogadores_partida = dados_agregados["player"]
         if jogador not in jogadores_partida:
             return None, jogadores_partida  
         return {
@@ -277,4 +278,4 @@ def gerar_metricas(dados_agregados, jogador=None):
             ).sum()),
             "finalizacoes": int((dados_agregados["finalizacoes"]["player"] == jogador).sum()),
             "passes": int((dados_agregados["passes"]["player"] == jogador).sum())
-        }
+        }, jogadores_partida
