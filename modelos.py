@@ -25,10 +25,9 @@ class DescricaoJogo(BaseModel):
     temporada: int
     time1: str
     time2: str
-    match_id: int | None
+    match_id: int | None = None
 
 class DescricaoJogador(DescricaoJogo):
-    match_id: int | None = None
     jogador: str | None = None
 
 class ResumoJogo(BaseModel):

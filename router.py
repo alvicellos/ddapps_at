@@ -6,7 +6,6 @@ from statsbombpy import sb
 from typing import Literal
 
 router = APIRouter()
-#python -m uvicorn app:app --reload
 
 @router.post("/match_summary")
 def resumir_jogo(
@@ -72,14 +71,9 @@ def resumir_jogo(
         resumo_partida = consultar_modelo(prompt_resumo)
         print(resumo_partida)
 
-        # Bloco prints verificação
-        print(metricas_partida)
-        print(prompt_resumo)
-
         return ResumoJogo(resumo=resumo_partida) 
 
     else:
-        #return {"dados_partida" : dados_agregados}
         return DadosPartida(dados_partida=dados_agregados)
 
 @router.post("/player_profile")
@@ -92,7 +86,7 @@ def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
             status_code=400,
             detail="Informe o nome do jogador para consultar seu perfil."
         )
-    #print(stats_jogo['dados_partida'])
+    
     stats_jogo = resumir_jogo(pedido_resumo_jogador, resumo_jogador=True)
     metricas_jogador, jogadores_na_partida = gerar_metricas(stats_jogo.dados_partida, jogador=jogador)
     if metricas_jogador is None:
@@ -105,8 +99,6 @@ def perfil_jogador(pedido_resumo_jogador: DescricaoJogador):
         prompt_perfil = preparar_prompt_perfil(metricas_jogador)
         perfil_jogador = consultar_modelo(prompt_perfil)     
         print(metricas_jogador)
-        #return {"perfil": perfil_jogador}
-        #return {"mensagem": "oi"}
         return PerfilJogador(perfil=perfil_jogador)
 
 
