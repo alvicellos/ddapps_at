@@ -4,7 +4,8 @@ import pandas as pd
 
 @st.cache_data
 def carregar_competicoes():
-    competicoes = sb.competitions()    
+    competicoes = sb.competitions()
+    # Correção textual da refência a campeonatição Bundesliga    
     competicoes.loc[competicoes['competition_name'] == '1. Bundesliga', 'competition_name'] = 'Bundesliga'    
     return competicoes
 
@@ -79,12 +80,22 @@ def selecionar_matches(time1: str, time2:str, partidas_temporada: pd.DataFrame) 
     return partidas_times
 
 def carregar_eventos(id_partida):
+    '''
+    Carrega todos os eventos de uma partida
+    Retorna um DataFrame    
+    '''
     eventos_partida = sb.events(match_id=id_partida)
     return eventos_partida
 
 @st.cache_data
 def agregar_dados(df_eventos):
-    ''' Devolver o dicinário com os dataframes'''
+    '''
+    Recebe os dados de eventos de uma partida e 
+    devolve dicionários filtrados pelos eventos de interesse.
+    Eventos disponíveis: faltas, cartoes, gols, penaltis marcados,
+    finalizações e passes. Com a identificação do
+    jogador na coluna player
+    '''
     
     # A StatsBomb pode omitir colunas de eventos que não ocorreram.
     df_eventos = df_eventos.copy()
