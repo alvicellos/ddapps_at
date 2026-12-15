@@ -54,6 +54,8 @@ with st.sidebar:
     elif partida != st.session_state["filtros_aplicados"][3]:
         st.caption("Clique em Aplicar filtros para atualizar o painel.")
 
+    st.caption("Aplique os filtros antes de fazer perguntas sobre a partida.")
+
 nome_competicao, temporada_id, nome_temporada, partida, jogo = st.session_state["filtros_aplicados"]
 casa, visitante = jogo.home_team, jogo.away_team
 
@@ -139,6 +141,8 @@ for coluna, time in zip(st.columns(2), (casa, visitante)):
     coluna.caption(" · ".join(f"{nome} ({qtd})" for nome, qtd in autores.items())
                    or "Nenhum autor de gol registrado")
 
+st.subheader("Resumo da atuação:")
+st.write("Escolha um jogador e leia sobre a atuação dele na partida.")
 with st.expander("Perfil do jogador", expanded=True):
     escolhas = list(atletas.itertuples(index=False, name=None))
     if not escolhas:
@@ -167,7 +171,9 @@ with st.expander("Perfil do jogador", expanded=True):
         st.write(perfis[chave])
 
 st.divider()
-st.header("Evolução da partida")
+st.header("Evolução da partida em gráficos")
+'''> Escolha o evento para ver como ele foi desenvolvido ao longo do jogo.  
+Visualize os dados da partida inteira, de um jogador específico ou compare a performance de dois jogadores.'''
 eventos_disponiveis = {
     "Passes": "passes", "Finalizações": "finalizacoes", "Gols": "gols",
     "Faltas": "faltas", "Cartões": "cartoes", "Pênaltis": "penaltis_marcados",
